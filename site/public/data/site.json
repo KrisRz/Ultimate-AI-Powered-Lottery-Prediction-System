@@ -5756,28 +5756,28 @@
       "source": "observed (30 draws)"
     },
     "live": {
-      "break_even_jackpot": 32323001,
-      "draw_date": "2026-12-05",
-      "ev_best_line": -1.1358,
-      "jackpot_gbp": 3438560,
+      "break_even_jackpot": 30676395,
+      "draw_date": "2026-12-09",
+      "ev_best_line": -1.093,
+      "jackpot_gbp": 4297672,
       "mbw_type": null,
       "model_stability": {
-        "ev_spec_max": -1.1329,
-        "ev_spec_min": -1.1497,
+        "ev_spec_max": -1.0908,
+        "ev_spec_min": -1.1038,
         "label": "ROBUST SKIP",
         "stable": true
       },
       "robust": false,
       "roll_down": false,
       "rollover_cap": 5,
-      "rollover_count": 1,
-      "tickets_sold": 8473488,
+      "rollover_count": 2,
+      "tickets_sold": 4773291,
       "verdict": "SKIP"
     },
     "mbw_break_even_by_weekday": {
       "Saturday": {
-        "break_even_jackpot": 13277840,
-        "tickets_sold": 10761329
+        "break_even_jackpot": 12896495,
+        "tickets_sold": 10436289
       },
       "Wednesday": {
         "break_even_jackpot": 8620182,
@@ -5787,26 +5787,26 @@
     "mbw_sales_band": {
       "p25": {
         "a": -1.2710166131372567,
-        "b": 1.0183776245373231e-07,
-        "break_even_jackpot": 12480799,
-        "tickets_sold": 10083450,
-        "uplift": 1.19
+        "b": 1.5370329418135552e-07,
+        "break_even_jackpot": 8269287,
+        "tickets_sold": 6587141,
+        "uplift": 1.38
       },
       "p75": {
         "a": -1.2710166131372567,
-        "b": 9.295241765759727e-08,
-        "break_even_jackpot": 13673841,
-        "tickets_sold": 11100268,
-        "uplift": 1.31
+        "b": 1.3811187584685542e-07,
+        "break_even_jackpot": 9202805,
+        "tickets_sold": 7350868,
+        "uplift": 1.54
       }
     },
     "outlook": {
-      "break_even_jackpot": 13277840,
-      "draws_away": 5,
-      "ev_best_line": -0.4526,
+      "break_even_jackpot": 12896495,
+      "draws_away": 4,
+      "ev_best_line": -0.4374,
       "expected_date": "2026-12-19",
-      "projected_pool_gbp": 8550137,
-      "tickets_sold": 10761329,
+      "projected_pool_gbp": 8458331,
+      "tickets_sold": 10436289,
       "verdict": "SKIP",
       "weekday": "Saturday"
     },
@@ -5822,23 +5822,23 @@
     "regimes": [
       {
         "a": -1.2710166131372567,
-        "b": 3.932235755633394e-08,
-        "break_even_jackpot": 32323001,
+        "b": 4.143305046389861e-08,
+        "break_even_jackpot": 30676395,
         "key": "ordinary",
         "label": "Ordinary draw",
         "roll_down": false,
         "rounds": 2,
-        "tickets_sold": 8473488
+        "tickets_sold": 4773291
       },
       {
         "a": -1.2710166131372567,
-        "b": 9.572465557093798e-08,
-        "break_even_jackpot": 13277840,
+        "b": 1.4744660325909293e-07,
+        "break_even_jackpot": 8620182,
         "key": "mbw",
         "label": "Must-Be-Won roll-down",
         "roll_down": true,
         "rounds": 2,
-        "tickets_sold": 10761329
+        "tickets_sold": 6873539
       }
     ],
     "slider": {
@@ -5848,9 +5848,9 @@
     },
     "special_break_even_by_weekday": {
       "Saturday": {
-        "break_even_jackpot": 14460740,
-        "robust_break_even_jackpot": 16397715,
-        "tickets_sold": 11778148
+        "break_even_jackpot": 14048627,
+        "robust_break_even_jackpot": 15936578,
+        "tickets_sold": 11422395
       },
       "Wednesday": {
         "break_even_jackpot": 13028873,
@@ -5905,19 +5905,19 @@
     "total_combinations": 45057474
   },
   "last_draw": {
-    "bonus": 8,
-    "draw_date": "2026-12-02",
-    "draw_number": 3229,
+    "bonus": 38,
+    "draw_date": "2026-12-05",
+    "draw_number": 3230,
     "jackpot_per_winner_gbp": 0,
     "jackpot_total_gbp": 0,
     "jackpot_winners": 0,
     "numbers": [
-      5,
-      27,
-      28,
-      29,
-      31,
-      33
+      9,
+      32,
+      33,
+      37,
+      49,
+      54
     ],
     "was_shared": false
   },
@@ -6953,38 +6953,38 @@
     "rule": "\u00a35 to every Match 2 winner first; whatever remains is shared among the Match 3 winners",
     "split": {
       "basis": "median historical roll-down pool",
-      "expected_match_2_winners": 2098111,
-      "expected_match_3_winners": 223799,
+      "expected_match_2_winners": 1340118,
+      "expected_match_3_winners": 142946,
       "jackpot_gbp": 12011099,
       "match_2_boost": 4.0,
-      "match_2_total_gbp": 8392444,
-      "match_3_boost": 16.1693,
-      "match_3_total_gbp": 3618655,
+      "match_2_total_gbp": 5360471,
+      "match_3_boost": 46.5255,
+      "match_3_total_gbp": 6650628,
       "rounds": 2,
-      "tickets_sold": 10761329
+      "tickets_sold": 6873539
     }
   },
   "schema_version": 1,
   "snapshot": {
-    "as_of_draw_date": "2026-12-05",
-    "data_through": "2026-12-02",
-    "draws_59_ball_era": 1164,
-    "draws_all_time": 3229
+    "as_of_draw_date": "2026-12-09",
+    "data_through": "2026-12-05",
+    "draws_59_ball_era": 1165,
+    "draws_all_time": 3230
   },
   "wheel": {
     "backtest": {
-      "cash_gbp": 3126,
-      "clump_variance": 0.0996,
-      "cost_gbp": 14580,
-      "draws": 1215,
-      "draws_with_win": 76,
+      "cash_gbp": 3146,
+      "clump_variance": 0.1025,
+      "cost_gbp": 14604,
+      "draws": 1217,
+      "draws_with_win": 77,
       "guarantee_violations": 0,
       "hits_by_tier": {
-        "3": 91,
+        "3": 93,
         "4": 1
       },
-      "hits_total": 92,
-      "return_pct": 0.2144
+      "hits_total": 94,
+      "return_pct": 0.2154
     },
     "guarantees": {
       "3": 2,
@@ -6992,7 +6992,7 @@
       "5": 3,
       "6": 3
     },
-    "line_ev": -0.9419,
+    "line_ev": -0.6373,
     "line_popularity": 0.3158,
     "lines": [
       [
