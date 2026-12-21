@@ -62,6 +62,8 @@ from lottery.ev import (  # noqa: E402
 )
 from lottery.portfolio import build_portfolio  # noqa: E402
 from scripts.ev_play import (  # noqa: E402
+    return_lines,
+    special_sales_lines,
     PRIZE_TIERS_FILE,
     advise,
 )
@@ -246,7 +248,9 @@ def budget_due(event_name: str | None, now: datetime | None = None) -> bool:
 
 def build_budget_mail(cond: DrawConditions, verdict: dict, draw_date: date,
                       n_lines: int = DEFAULT_LINES,
-                      measured: dict | None = None) -> tuple:
+                      measured: dict | None = None,
+                      special_measured: dict | None = None,
+                      returns: dict | None = None) -> tuple:
     """(subject, body) for a Must-Be-Won draw the model calls SKIP.
 
     A playing policy, not a verdict: Must-Be-Won draws are the cheapest way to
@@ -268,6 +272,10 @@ def build_budget_mail(cond: DrawConditions, verdict: dict, draw_date: date,
         measured_line = (f"At measured sales:    £{measured['verdict']['ev_best_line']:+.2f} "
                          f"a line (x{measured['uplift']:.3f} uplift, "
                          f"n={measured['n']})\n")
+    # Report-only readings the advisor prints too: a special at the sales
+    # two-round specials have drawn, and how one line's return is spread.
+    extra = special_sales_lines(special_measured) + return_lines(returns, cond)
+    second_readings = "".join(f"{line}\n" for line in extra)
     body = (
         f"BUDGET PLAY - your standing rule: a fixed £{cost:.0f} on every "
         f"Must-Be-Won draw.\n"
@@ -279,7 +287,7 @@ def build_budget_mail(cond: DrawConditions, verdict: dict, draw_date: date,
         f"Estimated lines sold: {cond.tickets_sold:,}\n"
         f"Best-line EV:         £{ev:+.2f} a £{price:.0f} line - about "
         f"{back:.0%} of the stake comes back on average\n"
-        + measured_line +
+        + measured_line + second_readings +
         f"Ordinary draw:        about -£1.00 to -£1.15 a line, under half back\n"
         f"Break-even jackpot:   £{verdict['break_even_jackpot']:,.0f}\n"
         + _portfolio_block(cond, draw_date, n_lines) +
@@ -359,9 +367,18 @@ def _latest_collected() -> date | None:
     return pd.to_datetime(tiers["draw_date"]).max().date() if len(tiers) else None
 
 
+def _send(subject: str, body: str) -> None:
+    """Send, and fail the step when a mail that was due did not go out - a
+    green run with `[email] FAILED` in its log is how two budget mails were
+    lost in December 2026."""
+    if maybe_send_email(subject, body) is False:
+        print("[ev-alert] the mail above was NOT delivered - failing the step")
+        raise SystemExit(1)
+
+
 def main() -> None:
     if os.environ.get("EV_ALERT_TEST") == "1":
-        maybe_send_email(
+        _send(
             "LOTTO: test alertu",
             "Dziala! Alerty mailowe sa skonfigurowane poprawnie.\n"
             "Prawdziwy mail przyjdzie przy werdykcie PLAY albo MARGINAL, "
@@ -381,7 +398,7 @@ def main() -> None:
         subject, body = build_alert(cond, verdict, draw_date, n_lines,
                                     operator=fetch_operator_page())
         print(body)
-        maybe_send_email(subject, body)
+        _send(subject, body)
         print(f"[ev-alert] PLAY (EV £{verdict['ev_best_line']:+.2f}) - alert attempted "
               "(sent only if SMTP env is configured)")
         return
@@ -389,7 +406,7 @@ def main() -> None:
         subject, body = build_marginal_alert(cond, verdict, a.measured, draw_date,
                                              n_lines, operator=fetch_operator_page())
         print(body)
-        maybe_send_email(subject, body)
+        _send(subject, body)
         print(f"[ev-alert] MARGINAL (EV £{verdict['ev_best_line']:+.2f} installed, "
               f"£{a.measured['verdict']['ev_best_line']:+.2f} measured) - alert attempted")
         return
@@ -398,9 +415,11 @@ def main() -> None:
     # A stale counter cannot say whether the next draw is Must-Be-Won.
     if cond.roll_down and not a.stale and budget_due(event):
         subject, body = build_budget_mail(cond, verdict, draw_date, n_lines,
-                                          measured=a.measured)
+                                          measured=a.measured,
+                                          special_measured=a.special_measured,
+                                          returns=a.returns)
         print(body)
-        maybe_send_email(subject, body)
+        _send(subject, body)
         # Stands in for the Sunday status mail: it proves the run as well.
         print(f"[ev-alert] BUDGET (EV £{verdict['ev_best_line']:+.2f}, "
               f"Must-Be-Won) - mail attempted")
@@ -416,7 +435,7 @@ def main() -> None:
     subject, body = build_heartbeat(cond, verdict, draw_date, _latest_collected(),
                                     a.stale, outlook, outlook_measured)
     print(body)
-    maybe_send_email(subject, body)
+    _send(subject, body)
     print("[ev-alert] weekly heartbeat attempted")
 
 

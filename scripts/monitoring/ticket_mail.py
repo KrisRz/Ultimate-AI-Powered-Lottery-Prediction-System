@@ -147,8 +147,7 @@ def main() -> int:
                                          gate=pre_ev_gate.run(), archive=_archive_span())
     print(subject)
     print(body)
-    maybe_send_email(subject, body)
-    return 0
+    return 1 if maybe_send_email(subject, body) is False else 0
 
 
 if __name__ == "__main__":

@@ -239,6 +239,13 @@ MBW_UPLIFT_BY_WEEKDAY = {
 # cap-driven ones (0.80-0.89 of their constants) both suggest the response
 # shrank: a lower uplift raises EV, and that change waits for evidence, as it
 # does for the constants above.
+#
+# Evidence so far (data/mbw_validation.csv, 2026-12-21): the three two-round
+# specials - Saturdays 3206, 3214, 3226 - sold 0.90 / 0.75 / 0.87 of what
+# these constants forecast. No two-round Wednesday special has been scored;
+# the first is 2026-12-23. `at_measured_special_sales` reprices a special
+# across those ratios and the advisor and the budget mail print the range
+# beside the verdict. It is a second reading and never reaches `classify`.
 SPECIAL_MBW_UPLIFT_BY_WEEKDAY = {
     2: (2.21, 1.76, 2.66),   # Wednesday: (median, p25, p75)
     5: (1.39, 1.21, 1.59),   # Saturday
@@ -1547,6 +1554,92 @@ def at_measured_uplift(cond: DrawConditions, pools) -> dict | None:
     alt = replace(cond, tickets_sold=tickets)
     return {"cond": alt, "verdict": should_play(alt), "uplift": uplift, "n": n,
             "installed": mbw_uplift(cond.draw_date)[0]}
+
+
+def special_sales_ratios(scorecard) -> list:
+    """Realised over predicted lines for every special scored in the two-round
+    era, oldest first: [(draw_number, weekday, ratio), ...].
+
+    `scorecard` is data/mbw_validation.csv as a frame. Its `predicted_lines`
+    is what `estimate_tickets_sold` said before the draw and `measured_lines`
+    what the draw then sold, so the ratio is the model's own forecast error on
+    a special - the same number whichever weekday constant produced the
+    forecast. Sales of a special come from winner counts (+/-15% on one draw):
+    its pool is a guarantee, so the pool identity does not apply.
+    """
+    if scorecard is None or len(scorecard) == 0:
+        return []
+    rows = scorecard[(scorecard["kind"] == "special-event")
+                     & (scorecard["draw_number"] >= TWO_ROUND_FIRST_DRAW)
+                     & (scorecard["predicted_lines"] > 0)
+                     & (scorecard["measured_lines"] > 0)]
+    return [(int(r["draw_number"]), _as_date(r["draw_date"]).weekday(),
+             float(r["measured_lines"]) / float(r["predicted_lines"]))
+            for _, r in rows.sort_values("draw_number").iterrows()]
+
+
+def at_measured_special_sales(cond: DrawConditions, scorecard,
+                              threshold: float = 0.0) -> dict | None:
+    """A special Must-Be-Won priced at the sales specials have actually drawn
+    in the two-round era - a RANGE, and never an input to `classify`.
+
+    SPECIAL_MBW_UPLIFT_BY_WEEKDAY was measured on an archive that is almost
+    entirely single-round, and its Wednesday row is four Christmas draws. The
+    scorecard has since recorded what two-round specials sold against that
+    forecast. This reprices the draw at the highest and the lowest of those
+    ratios, so the reader sees how far the verdict leans on a constant the
+    new game has not confirmed.
+
+    Report only. It does not move the advice: the readings are few, they are
+    winner-count sales, and until one falls on this draw's weekday applying
+    them to it is an assumption - `same_weekday` says how many do. Lowering
+    assumed sales raises EV, so the burden of proof is the one `make uplift`
+    states for the capped constants.
+
+    None when the draw is not a special or nothing has been scored yet.
+    """
+    if not (cond.roll_down and cond.special_event):
+        return None
+    ratios = special_sales_ratios(scorecard)
+    if not ratios:
+        return None
+
+    def priced(ratio: float) -> dict:
+        alt = replace(cond, tickets_sold=max(int(cond.tickets_sold * ratio), 1))
+        return {"ratio": ratio, "cond": alt, "verdict": should_play(alt, threshold)}
+
+    values = [r for _, _, r in ratios]
+    weekday = cond.draw_date.weekday() if cond.draw_date else None
+    return {
+        # most lines sold -> lowest EV, and the other way round
+        "least_favourable": priced(max(values)),
+        "most_favourable": priced(min(values)),
+        "n": len(values),
+        "same_weekday": sum(1 for _, day, _ in ratios if day == weekday),
+        "draws": [d for d, _, _ in ratios],
+    }
+
+
+def line_return_summary(line: Sequence[int], cond: DrawConditions) -> dict:
+    """What one line's return looks like, beyond its mean.
+
+    EV is an average over a distribution in which almost all of the money sits
+    in outcomes almost nobody sees. From the exact `line_return_distribution`:
+    the chance the line pays anything, the chance it pays more than it cost,
+    and the share of the expected return carried by the jackpot and the
+    Match 5 + Bonus prize.
+    """
+    dist = line_return_distribution(line, cond)
+    price = cond.ticket_price
+    expected = sum(payout * prob for payout, prob in dist)
+    top = min(cond.prizes.match_5_bonus, cond.jackpot)
+    return {
+        "p_any_prize": sum(prob for payout, prob in dist if payout > 0),
+        "p_profit": sum(prob for payout, prob in dist if payout > price),
+        "expected_return": expected,
+        "top_prize_share": (sum(payout * prob for payout, prob in dist
+                                if payout >= top) / expected) if expected else 0.0,
+    }
 
 
 PLAY, MARGINAL, SKIP = "PLAY", "MARGINAL", "SKIP"

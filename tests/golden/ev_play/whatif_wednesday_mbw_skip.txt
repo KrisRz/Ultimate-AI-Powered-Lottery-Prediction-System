@@ -18,6 +18,9 @@ Model stability:      ROBUST SKIP - verdict holds from a flat popularity model t
 Across sales range:   £-0.153 at 7,855,242 lines ... £-0.027 at 7,039,113 (quartiles)
 Holds across range:   SKIP at every plausible sales level
 Measured uplift:      EV £+0.214 at 5,875,160 lines (x1.152, highest of 3 two-round Must-Be-Wons; installed x1.44)
+One line:             1 in 4.9 pays anything · 1 in 6 pays more than the £2 it cost
+  where the EV is:    32% of the expected return is the jackpot and Match 5 + Bonus,
+                      prizes almost no line ever sees
 ----------------------------------------------------------------
 VERDICT: MARGINAL - the installed model says SKIP, the sales measured
 since June say PLAY. A thin edge you may take, not a verdict:

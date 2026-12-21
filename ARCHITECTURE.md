@@ -182,7 +182,32 @@ nigdy wyjątek — mail PLAY musi przejść przez wszystko.
 | `LOTTO ticket: 5 lines …` | przycisk w `ticket.yml` | `ticket_mail.build_ticket_mail` |
 | awaria kolekcji | `watchdog.yml` | `collection_watchdog.py` |
 
-**Brak niedzielnego maila (status albo budget) = kolektor nie doszedł do kroku alertu.**
+**Brak niedzielnego maila (status albo budget) = kolektor nie doszedł do kroku
+alertu ALBO wysyłka padła.** Wysyłka ma 4 próby (5/20/60 s przerwy); gdy żadna
+nie przejdzie, krok alertu kończy się błędem i przebieg jest czerwony
+(`[email] FAILED to send`, `[ev-alert] the mail above was NOT delivered`).
+Stały `SMTPServerDisconnected` z Gmaila to odrzucone hasło aplikacji (Gmail
+odpowiada 535 i zrywa połączenie): tak przepadły maile budget na losowania
+2026-12-19 i 2026-12-23. Naprawa: nowe hasło aplikacji → sekret `SMTP_PASS`
+w repo i `~/.lotto_env`.
+
+**Drugi kanał (SNS).** Czerwony przebieg `collect.yml` albo `watchdog.yml`
+publikuje na temat alarmowy `lotto-ev-dispatch-alarms`, który wysyła mail z
+AWS, niezależnie od SMTP. Rola `lotto-ev-site-notify` (OIDC, tylko
+`sns:Publish` na ten temat). Kroki są pomijane, dopóki nie istnieją zmienne
+repo `AWS_NOTIFY_ROLE_ARN` i `AWS_ALARM_TOPIC_ARN` (`infra/README.md`,
+„Failure notifications”).
+
+**Dwa odczyty obok werdyktu** (wydruk doradcy i mail budget; żaden nie wchodzi
+do `classify`):
+- `Two-round specials:` — special przeliczony przy sprzedaży, jaką speciale
+  ery dwurundowej faktycznie miały względem prognozy
+  (`at_measured_special_sales`, z `data/mbw_validation.csv`); zakres od
+  najmniej do najbardziej korzystnego odczytu, z liczbą pomiarów i informacją,
+  ile z nich wypadło w ten sam dzień tygodnia.
+- `One line:` — szansa, że linia cokolwiek wypłaci, że wypłaci więcej niż
+  kosztowała, i jaka część oczekiwanego zwrotu to jackpot i 5+bonus
+  (`line_return_summary`).
 
 ---
 
@@ -263,7 +288,7 @@ Kontrole (wszystkie pięć, w tej kolejności, jak Site CI):
 | `bootstrap/` | bucket stanu (stan lokalnie) |
 | `live/` | strefa Route 53 (lookup), ACM us-east-1, moduł strony, DNS, rola deploy, draw-trigger, budżet, **bucket kopii rejestru** |
 | `modules/static-site` | bucket, OAC, CloudFront |
-| `modules/github-oidc` | provider + jedyna rola dla CI |
+| `modules/github-oidc` | provider + rola deploy + rola `notify` (tylko `sns:Publish` na temat alarmowy) |
 | `modules/draw-trigger` | EventBridge → API destination → GitHub dispatch; DLQ, alarmy → SNS → mail |
 
 ⛔ **Zawsze `-target=`**, nigdy pełny plan/apply (drift). ⛔ **Nigdy
@@ -291,7 +316,8 @@ weryfikuj poza Terraform (`aws s3api …`, `dig`).
 
 - Repo secrets: `SMTP_SERVER`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_TO`
   (`HEALTHCHECK_URL` — brak, dead-man nieuzbrojony).
-- Repo variables: `SITE_BUCKET`, `SITE_DISTRIBUTION_ID`, `SITE_DOMAIN`, `AWS_DEPLOY_ROLE_ARN`.
+- Repo variables: `SITE_BUCKET`, `SITE_DISTRIBUTION_ID`, `SITE_DOMAIN`, `AWS_DEPLOY_ROLE_ARN`,
+  `AWS_NOTIFY_ROLE_ARN`, `AWS_ALARM_TOPIC_ARN` (dwie ostatnie: drugi kanał powiadomień).
 - Mac: `~/.lotto_env` (SMTP dla lokalnego alertu), AWS CLI (profil z prawem do S3).
 - Interpreter: `./conda-py311/bin/python`, zawsze `PYTHONPATH=.` (Makefile i `./lotto` ustawiają).
 
