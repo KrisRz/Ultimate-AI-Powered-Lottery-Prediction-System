@@ -29,6 +29,7 @@ from lottery.ev import (  # noqa: E402
     MARGINAL,
     PLAY,
     abrams_garibaldi_screen,
+    at_measured_special_sales,
     at_measured_uplift,
     calibrate_fixed_prizes,
     classify,
@@ -38,6 +39,7 @@ from lottery.ev import (  # noqa: E402
     guaranteed_pool,
     must_be_won_outlook,
     kelly_stake,
+    line_return_summary,
     last_closed_draw_date,
     mbw_type,
     mbw_uplift,
@@ -48,6 +50,8 @@ from lottery.portfolio import build_portfolio  # noqa: E402
 
 PRIZE_TIERS_FILE = Path("data/prize_tiers.csv")
 DRAW_POOLS_FILE = Path("data/draw_pools.csv")
+# The collector's scorecard of Must-Be-Won forecasts against what they sold.
+MBW_VALIDATION_FILE = Path("data/mbw_validation.csv")
 OUT_DIR = Path("outputs/predictions")
 
 
@@ -157,6 +161,9 @@ class Advice:
     advice: str = "SKIP"
     measured: dict | None = None
     outlook_measured: dict | None = None
+    # Report-only second readings: neither feeds `classify`.
+    special_measured: dict | None = None
+    returns: dict | None = None
     portfolio: list = field(default_factory=list)
     notes: tuple = ()
 
@@ -194,6 +201,18 @@ def advise(*, lines: int = 5, jackpot: float | None = None,
         measured = None
     advice = classify(verdict, measured)
 
+    special_measured = returns = None
+    try:
+        scorecard = (pd.read_csv(MBW_VALIDATION_FILE)
+                     if MBW_VALIDATION_FILE.exists() else None)
+        special_measured = at_measured_special_sales(cond, scorecard, threshold)
+    except Exception as exc:
+        notes.append(f"special-sales check failed ({type(exc).__name__}: {exc})")
+    try:
+        returns = line_return_summary(verdict["reference_line"], cond)
+    except Exception as exc:
+        notes.append(f"return summary failed ({type(exc).__name__}: {exc})")
+
     rollover = forecast_must_be_won(cond.rollover_count, now)
     if not cond.roll_down:
         try:
@@ -224,8 +243,48 @@ def advise(*, lines: int = 5, jackpot: float | None = None,
         abrams_garibaldi=abrams_garibaldi_screen(cond),
         kelly=kelly_stake(cond, bankroll) if verdict["play"] else None,
         advice=advice, measured=measured, outlook_measured=outlook_measured,
+        special_measured=special_measured, returns=returns,
         portfolio=portfolio, notes=tuple(notes),
     )
+
+
+WEEKDAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday",
+                 "Saturday", "Sunday")
+
+
+def special_sales_lines(sm: dict | None) -> list:
+    """The two-round-era reading of a special, as the printout and the mail
+    both show it. Empty when there is none."""
+    if not sm:
+        return []
+    low, high = sm["least_favourable"], sm["most_favourable"]
+    day = WEEKDAY_NAMES[low["cond"].draw_date.weekday()]
+    weekday_note = (f"{sm['same_weekday']} of them on a {day}" if sm["same_weekday"]
+                    else f"none on a {day} yet - carrying them over is an assumption")
+    return [
+        f"Two-round specials:   £{low['verdict']['ev_best_line']:+.3f} ... "
+        f"£{high['verdict']['ev_best_line']:+.3f} a line at "
+        f"{low['cond'].tickets_sold:,} ... {high['cond'].tickets_sold:,} lines",
+        f"  what that is:       the {sm['n']} specials since June sold "
+        f"x{high['ratio']:.2f}-x{low['ratio']:.2f} of the model's forecast",
+        f"                      (winner counts, +/-15%); {weekday_note}.",
+        "                      A second reading, not part of the verdict.",
+    ]
+
+
+def return_lines(r: dict | None, cond) -> list:
+    """How one line's return is distributed. Empty when unavailable."""
+    if not r or not r["p_any_prize"]:
+        return []
+    profit = (f"1 in {1 / r['p_profit']:,.0f} pays more than the "
+              f"£{cond.ticket_price:.0f} it cost" if r["p_profit"] else
+              "never pays more than it cost")
+    return [
+        f"One line:             1 in {1 / r['p_any_prize']:.1f} pays anything · {profit}",
+        f"  where the EV is:    {r['top_prize_share']:.0%} of the expected return "
+        f"is the jackpot and Match 5 + Bonus,",
+        "                      prizes almost no line ever sees",
+    ]
 
 
 def render(a: Advice) -> str:
@@ -332,6 +391,10 @@ def render(a: Advice) -> str:
         say(f"Measured uplift:      EV £{m['verdict']['ev_best_line']:+.3f} at "
             f"{m['cond'].tickets_sold:,} lines (x{m['uplift']:.3f}, highest of "
             f"{m['n']} two-round Must-Be-Wons; installed x{m['installed']:.2f})")
+    for line in special_sales_lines(a.special_measured):
+        say(line)
+    for line in return_lines(a.returns, a.cond):
+        say(line)
     k = a.kelly
     if k:
         if k["lines_full"] >= 1:

@@ -17,6 +17,9 @@ Break-even jackpot:   £30,819,901
 Model stability:      ROBUST SKIP - verdict holds from a flat popularity model to a doubled one
   across specs:       £-1.046 ... £-1.027  (flat -> doubled popularity)
 A&G second opinion:   entries/jackpot 3.49 (<0.2 wanted), robust cutoff £80M - any edge would rest on the sales estimate
+One line:             1 in 4.9 pays anything · 1 in 46 pays more than the £2 it cost
+  where the EV is:    52% of the expected return is the jackpot and Match 5 + Bonus,
+                      prizes almost no line ever sees
 ----------------------------------------------------------------
 VERDICT: SKIP this draw - expected loss per £2 line is above
 your threshold. Playing anyway is entertainment, not investment.

@@ -125,6 +125,30 @@ aws sqs receive-message --queue-url "$(terraform output -raw draw_trigger_dead_l
 aws sqs purge-queue --queue-url "$(terraform output -raw draw_trigger_dead_letter_queue_url)"   # once fixed
 ```
 
+## Failure notifications
+
+Every alert the collector sends leaves through one SMTP account, so a run that
+failed *because* mail was broken had no way to say so. In December 2026 Gmail
+revoked the app password and two Must-Be-Won budget mails were lost behind red
+runs nobody was told about.
+
+A failed `collect.yml` or `watchdog.yml` run now publishes to the alarm topic
+(`lotto-ev-dispatch-alarms`), which mails the owner from AWS. The run assumes
+`lotto-ev-site-notify` through OIDC: same trust as the deploy role (this
+repository, `main`), and one permission, `sns:Publish` on that topic.
+
+```bash
+terraform apply \
+  -target='module.github_oidc.aws_iam_role.notify' \
+  -target='module.github_oidc.aws_iam_role_policy.notify'
+gh variable set AWS_NOTIFY_ROLE_ARN --body "$(terraform output -raw notify_role_arn)"
+gh variable set AWS_ALARM_TOPIC_ARN --body "$(terraform output -raw draw_trigger_alarm_topic_arn)"
+```
+
+Until both variables exist the two steps are skipped. Prove it afterwards with
+a deliberately failing run, not by reading the workflow: the notice has to
+arrive in the inbox.
+
 ## Decisions worth knowing about
 
 **The bucket name has no dots.** Every other static site in this account is

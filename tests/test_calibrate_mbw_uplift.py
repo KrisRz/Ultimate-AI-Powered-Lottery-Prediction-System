@@ -82,7 +82,11 @@ class TestSpecialEventCalibration:
     @pytest.fixture(scope="class")
     def archive(self):
         from scripts.calibrate_mbw_uplift import load
-        history = load()
+        # load() returns the growing archive (history + everything collected
+        # since), so it is pinned too: the special of 2026-10-10 (draw 3214)
+        # moved the Saturday median to 1.38 and kept the collector red for ten
+        # weeks.
+        history = load().query("draw_number <= 3206")
         collected = pd.read_csv("data/prize_tiers.csv", parse_dates=["draw_date"])
         collected = collected[(collected["draw_number"] > history["draw_number"].max())
                               & (collected["draw_number"] <= 3206)]
