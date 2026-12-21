@@ -24,6 +24,10 @@ output "deploy_role_arn" {
   value = module.github_oidc.deploy_role_arn
 }
 
+output "notify_role_arn" {
+  value = module.github_oidc.notify_role_arn
+}
+
 output "distribution_domain_name" {
   description = "Reachable immediately, before the alias records propagate."
   value       = module.site.distribution_domain_name

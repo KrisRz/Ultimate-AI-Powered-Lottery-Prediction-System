@@ -27,3 +27,9 @@ variable "bucket_arn" {
 variable "distribution_arn" {
   type = string
 }
+
+variable "alarm_topic_arn" {
+  description = "SNS topic a failed workflow run may publish to. Null creates no notify role."
+  type        = string
+  default     = null
+}

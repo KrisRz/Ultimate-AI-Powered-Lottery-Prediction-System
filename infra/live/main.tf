@@ -87,6 +87,7 @@ module "github_oidc" {
   name_prefix      = "lotto-ev-site"
   bucket_arn       = module.site.bucket_arn
   distribution_arn = module.site.distribution_arn
+  alarm_topic_arn  = module.draw_trigger.alarm_topic_arn
 }
 
 # --- draw trigger ------------------------------------------------------------

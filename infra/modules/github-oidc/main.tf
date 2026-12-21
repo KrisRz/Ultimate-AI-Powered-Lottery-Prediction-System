@@ -108,6 +108,44 @@ resource "aws_iam_role_policy" "deploy" {
   policy = data.aws_iam_policy_document.deploy.json
 }
 
+# --- failure notifications ----------------------------------------------------
+# A second role, narrower than the first: it can publish to one SNS topic and
+# do nothing else. The collector's only way to say "I failed" used to be the
+# SMTP account it sends its alerts through, so when Gmail revoked that app
+# password in December 2026 the failure was silent too - two Must-Be-Won
+# budget mails were lost and nothing said so. The alarm topic already mails
+# the owner from AWS, on a path that shares nothing with SMTP.
+#
+# Same trust as the deploy role: this repository, this branch, nothing else.
+# Created only when a topic is given.
+resource "aws_iam_role" "notify" {
+  count = var.alarm_topic_arn == null ? 0 : 1
+
+  name                 = "${var.name_prefix}-notify"
+  description          = "Lets a failed workflow run publish to the alarm topic. Nothing else."
+  assume_role_policy   = data.aws_iam_policy_document.trust.json
+  max_session_duration = 3600
+}
+
+data "aws_iam_policy_document" "notify" {
+  count = var.alarm_topic_arn == null ? 0 : 1
+
+  statement {
+    sid       = "PublishToTheAlarmTopic"
+    effect    = "Allow"
+    actions   = ["sns:Publish"]
+    resources = [var.alarm_topic_arn]
+  }
+}
+
+resource "aws_iam_role_policy" "notify" {
+  count = var.alarm_topic_arn == null ? 0 : 1
+
+  name   = "publish-failures"
+  role   = aws_iam_role.notify[0].id
+  policy = data.aws_iam_policy_document.notify[0].json
+}
+
 # No second, broader role for Terraform itself. Infrastructure changes are
 # applied from a laptop with a human present; handing CI the power to rewrite
 # the bucket policy would undo the point of scoping the deploy role at all.

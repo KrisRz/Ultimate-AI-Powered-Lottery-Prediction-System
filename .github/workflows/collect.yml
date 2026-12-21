@@ -17,6 +17,7 @@ on:
 permissions:
   contents: write
   actions: write    # to dispatch site-deploy - see "Publish the refreshed site"
+  id-token: write   # OIDC for the failure notice at the end of the job
 
 # Two clocks now start this workflow: GitHub's cron above and EventBridge's
 # dispatch five minutes later (infra/modules/draw-trigger). When both are on
@@ -265,3 +266,27 @@ jobs:
         run: |
           pip install pytest
           PYTHONPATH=. python -m pytest -q
+
+      # The second channel. Every alert above leaves through one SMTP account,
+      # so a run that failed BECAUSE mail is broken could not say so: in
+      # December 2026 Gmail revoked the app password and two Must-Be-Won
+      # budget mails vanished behind a red run nobody was told about. SNS mails
+      # the owner from AWS and shares nothing with SMTP. Skipped until the
+      # repo variables exist (infra/README.md, "Failure notifications").
+      - name: AWS credentials for the failure notice
+        if: ${{ failure() && vars.AWS_NOTIFY_ROLE_ARN != '' && vars.AWS_ALARM_TOPIC_ARN != '' }}
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_NOTIFY_ROLE_ARN }}
+          aws-region: eu-west-2
+          role-session-name: collect-failed-${{ github.run_id }}
+      - name: Publish the failure to the alarm topic
+        if: ${{ failure() && vars.AWS_NOTIFY_ROLE_ARN != '' && vars.AWS_ALARM_TOPIC_ARN != '' }}
+        env:
+          TOPIC: ${{ vars.AWS_ALARM_TOPIC_ARN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          aws sns publish --topic-arn "$TOPIC" \
+            --subject "LOTTO: collector run FAILED" \
+            --message "The collector workflow failed: $RUN_URL
+          Open the log and find the red step. '[email] FAILED to send' or 'the mail above was NOT delivered' means SMTP: renew the Gmail app password and set the repo secret SMTP_PASS. This notice comes from AWS SNS, not from that mailbox."

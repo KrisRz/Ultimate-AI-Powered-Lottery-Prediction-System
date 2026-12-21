@@ -6,3 +6,8 @@ output "deploy_role_arn" {
 output "provider_arn" {
   value = local.provider_arn
 }
+
+output "notify_role_arn" {
+  description = "Assumed by a failed collector or watchdog run. Publish as the repo variable AWS_NOTIFY_ROLE_ARN."
+  value       = one(aws_iam_role.notify[*].arn)
+}
