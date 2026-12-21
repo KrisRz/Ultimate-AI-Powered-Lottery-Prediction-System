@@ -22,6 +22,7 @@ from lottery.ev import (
     DrawConditions,
     at_measured_special_sales,
     classify,
+    expected_cowinner_share,
     line_return_distribution,
     line_return_summary,
     should_play,
@@ -113,6 +114,24 @@ class TestReturnSummary:
     def test_two_rounds_pay_something_about_one_line_in_five(self):
         summary = line_return_summary(self.LINE, WEDNESDAY_SPECIAL)
         assert 1 / summary["p_any_prize"] == pytest.approx(4.9, abs=0.1)
+
+    def test_a_small_shared_jackpot_still_counts_as_a_top_prize(self):
+        """A pool that pays this line less than Match 5 + Bonus is still the
+        jackpot; a threshold on the undivided pool left it out."""
+        small = DrawConditions(jackpot=1_050_000, tickets_sold=40_000_000)
+        share = small.jackpot * expected_cowinner_share(
+            self.LINE, small.tickets_sold, small.rounds)
+        assert share < small.prizes.match_5_bonus          # the case in question
+        dist = line_return_distribution(self.LINE, small)
+        expected = sum(x * p for x, p in dist)
+
+        def carried_by(threshold):
+            return sum(x * p for x, p in dist if x >= threshold) / expected
+
+        got = line_return_summary(self.LINE, small)["top_prize_share"]
+        assert got == pytest.approx(carried_by(share))
+        # the undivided pool as the threshold drops every jackpot outcome
+        assert got > carried_by(min(small.prizes.match_5_bonus, small.jackpot))
 
     def test_an_ordinary_draw_leans_harder_on_the_jackpot(self):
         ordinary = DrawConditions(jackpot=12_000_000, tickets_sold=8_000_000)

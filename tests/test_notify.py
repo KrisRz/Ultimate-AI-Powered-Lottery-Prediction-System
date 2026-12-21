@@ -88,3 +88,20 @@ def test_the_ticket_workflow_fails_when_its_mail_was_not_delivered(monkeypatch):
     assert ticket_mail.main() == 1
     monkeypatch.setattr(ticket_mail, "maybe_send_email", lambda *a: True)
     assert ticket_mail.main() == 0
+
+
+def test_missing_smtp_secrets_lose_the_mail_in_actions_but_not_on_a_laptop(monkeypatch):
+    assert notify.undelivered(False) and not notify.undelivered(True)
+    assert not notify.undelivered(None)
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    assert notify.undelivered(None)
+    assert notify.undelivered(False) and not notify.undelivered(True)
+
+
+def test_the_alert_step_fails_in_actions_when_smtp_is_not_configured(monkeypatch):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("EV_ALERT_TEST", "1")
+    monkeypatch.setattr(ev_alert, "maybe_send_email", lambda *a: None)
+    with pytest.raises(SystemExit) as exit_:
+        ev_alert.main()
+    assert exit_.value.code == 1

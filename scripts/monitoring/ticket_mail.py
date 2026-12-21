@@ -37,7 +37,7 @@ from lottery.ev import (  # noqa: E402
 from scripts.archive import load_tier_archive  # noqa: E402
 from scripts.ev_play import advise  # noqa: E402
 from scripts.monitoring import pre_ev_gate  # noqa: E402
-from scripts.monitoring.notify import maybe_send_email  # noqa: E402
+from scripts.monitoring.notify import maybe_send_email, undelivered  # noqa: E402
 from scripts.wheel_play import wheel_portfolio  # noqa: E402
 
 # The line the site and `./lotto check` use for "what most people play":
@@ -147,7 +147,7 @@ def main() -> int:
                                          gate=pre_ev_gate.run(), archive=_archive_span())
     print(subject)
     print(body)
-    return 1 if maybe_send_email(subject, body) is False else 0
+    return 1 if undelivered(maybe_send_email(subject, body)) else 0
 
 
 if __name__ == "__main__":

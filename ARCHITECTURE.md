@@ -186,6 +186,8 @@ nigdy wyjątek — mail PLAY musi przejść przez wszystko.
 alertu ALBO wysyłka padła.** Wysyłka ma 4 próby (5/20/60 s przerwy); gdy żadna
 nie przejdzie, krok alertu kończy się błędem i przebieg jest czerwony
 (`[email] FAILED to send`, `[ev-alert] the mail above was NOT delivered`).
+W Actions błędem jest też brak któregoś sekretu SMTP (`notify.undelivered`);
+na Macu brak konfiguracji dalej tylko pomija wysyłkę.
 Stały `SMTPServerDisconnected` z Gmaila to odrzucone hasło aplikacji (Gmail
 odpowiada 535 i zrywa połączenie): tak przepadły maile budget na losowania
 2026-12-19 i 2026-12-23. Naprawa: nowe hasło aplikacji → sekret `SMTP_PASS`

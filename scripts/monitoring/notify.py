@@ -21,6 +21,18 @@ import time
 from email.message import EmailMessage
 
 
+def undelivered(outcome: bool | None) -> bool:
+    """Whether `maybe_send_email`'s outcome means a due mail was lost.
+
+    False always does. None - SMTP not configured - is the normal state of a
+    laptop and a fault in GitHub Actions: there a missing secret loses the mail
+    exactly as a rejected password does, and must not pass as a green step.
+    """
+    if outcome is False:
+        return True
+    return outcome is None and os.environ.get("GITHUB_ACTIONS") == "true"
+
+
 # Seconds to wait before the second, third and fourth attempt.
 RETRY_DELAYS = (5, 20, 60)
 

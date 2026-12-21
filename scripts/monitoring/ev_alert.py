@@ -67,7 +67,7 @@ from scripts.ev_play import (  # noqa: E402
     PRIZE_TIERS_FILE,
     advise,
 )
-from scripts.monitoring.notify import maybe_send_email  # noqa: E402
+from scripts.monitoring.notify import maybe_send_email, undelivered  # noqa: E402
 from scripts.monitoring.operator_page import (  # noqa: E402
     compare as compare_with_operator,
     fetch_operator_page,
@@ -371,7 +371,7 @@ def _send(subject: str, body: str) -> None:
     """Send, and fail the step when a mail that was due did not go out - a
     green run with `[email] FAILED` in its log is how two budget mails were
     lost in December 2026."""
-    if maybe_send_email(subject, body) is False:
+    if undelivered(maybe_send_email(subject, body)):
         print("[ev-alert] the mail above was NOT delivered - failing the step")
         raise SystemExit(1)
 

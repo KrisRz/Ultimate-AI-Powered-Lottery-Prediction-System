@@ -1632,7 +1632,12 @@ def line_return_summary(line: Sequence[int], cond: DrawConditions) -> dict:
     dist = line_return_distribution(line, cond)
     price = cond.ticket_price
     expected = sum(payout * prob for payout, prob in dist)
-    top = min(cond.prizes.match_5_bonus, cond.jackpot)
+    # The smallest payout that counts as a top prize: Match 5 + Bonus, or the
+    # jackpot AS THIS LINE WOULD RECEIVE IT if a small, heavily shared pool
+    # pays less than that. The undivided pool would leave such a jackpot out.
+    jackpot_share = cond.jackpot * expected_cowinner_share(
+        line, cond.tickets_sold, cond.rounds)
+    top = min(cond.prizes.match_5_bonus, jackpot_share)
     return {
         "p_any_prize": sum(prob for payout, prob in dist if payout > 0),
         "p_profit": sum(prob for payout, prob in dist if payout > price),
