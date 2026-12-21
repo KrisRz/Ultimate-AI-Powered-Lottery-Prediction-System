@@ -9,6 +9,11 @@ on:
   schedule:
     - cron: "0 12 * * 0,4"   # Thu/Sun noon UTC
   workflow_dispatch:
+    inputs:
+      test_failure_notice:
+        description: "Fail on purpose, to prove the AWS failure notice reaches the inbox"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,6 +29,13 @@ jobs:
           python-version: "3.11"
       - name: Install dependencies
         run: pip install -r requirements-ci.txt
+      # The notice at the end of this job is the alarm for a broken alarm, so
+      # it gets a way to be exercised that does not wait for a real failure.
+      - name: Deliberate failure (test of the failure notice)
+        if: ${{ github.event.inputs.test_failure_notice == 'true' }}
+        run: |
+          echo "Failing on purpose: test_failure_notice was set."
+          exit 1
       - name: Verify latest draw was collected
         run: PYTHONPATH=. python scripts/monitoring/collection_watchdog.py
 

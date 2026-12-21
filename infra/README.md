@@ -145,9 +145,13 @@ gh variable set AWS_NOTIFY_ROLE_ARN --body "$(terraform output -raw notify_role_
 gh variable set AWS_ALARM_TOPIC_ARN --body "$(terraform output -raw draw_trigger_alarm_topic_arn)"
 ```
 
-Until both variables exist the two steps are skipped. Prove it afterwards with
-a deliberately failing run, not by reading the workflow: the notice has to
-arrive in the inbox.
+Until both variables exist the two steps are skipped. Prove it with a
+deliberately failing run, not by reading the workflow - the notice has to
+arrive in the inbox:
+
+```bash
+gh workflow run watchdog.yml --ref main -f test_failure_notice=true
+```
 
 ## Decisions worth knowing about
 
